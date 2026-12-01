@@ -1,16 +1,12 @@
 name: Prisma - catalogo e videos
 on:
   workflow_dispatch:
-    inputs:
-      render_approved:
-        description: "Gerar ate 2 videos usando apenas fotos com autorizacao registrada"
-        type: boolean
-        default: false
   push:
     branches: [main]
     paths:
       - '.github/workflows/prisma-catalogo.yml'
       - 'prisma_cloud.py'
+      - 'publicar_links.py'
 permissions:
   contents: read
 concurrency:
@@ -31,16 +27,10 @@ jobs:
           fi
           python3 -m venv .venv
           .venv/bin/pip -q install 'beautifulsoup4>=4.12,<5' 'Pillow>=10,<13'
-      - name: Sincronizar catalogo real e validar renderizacao
-        env:
-          RENDER_APPROVED: ${{ github.event_name == 'workflow_dispatch' && inputs.render_approved }}
-        run: |
-          set -euo pipefail
-          if [ "$RENDER_APPROVED" = "true" ]; then
-            .venv/bin/python prisma_cloud.py --render-approved
-          else
-            .venv/bin/python prisma_cloud.py
-          fi
+      - name: Testar exportador de links (simulado)
+        run: .venv/bin/python publicar_links.py --self-test
+      - name: Sincronizar catalogo real e validar renderizacao sintetica
+        run: .venv/bin/python prisma_cloud.py
       - name: Salvar relatorio e video por um dia
         uses: actions/upload-artifact@v4
         with:
