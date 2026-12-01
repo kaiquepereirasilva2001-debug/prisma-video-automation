@@ -7,12 +7,15 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 FIELDS=["Title","Media URL","Pinterest board","Thumbnail","Description","Link","Publish date","Keywords"]
 HOST="prismapop.com.br"
 PREFIX="/assets/videos/prisma/"
-MAX=30*1024*1024
+STORAGE_HOST="zsevdmdstuapphfsnlan.supabase.co"
+STORAGE_PREFIX="/storage/v1/object/public/prisma-videos/"
+MAX=20*1024*1024
 
 def allowed(url):
     u=urlsplit(url)
-    return (u.scheme=="https" and u.netloc==HOST and not u.query and not u.fragment
-            and re.fullmatch(PREFIX+r"[a-zA-Z0-9_-]+\.mp4",u.path) is not None)
+    return (u.scheme=="https" and not u.query and not u.fragment and (
+        (u.netloc==HOST and re.fullmatch(PREFIX+r"[a-zA-Z0-9_-]+\.mp4",u.path) is not None) or
+        (u.netloc==STORAGE_HOST and re.fullmatch(STORAGE_PREFIX+r"publicados/[a-zA-Z0-9_-]+\.mp4",u.path) is not None)))
 
 class SafeRedirect(HTTPRedirectHandler):
     def redirect_request(self,req,fp,code,msg,headers,newurl):
@@ -28,7 +31,7 @@ def verify(url,expected):
             raise ValueError("O servidor não entregou MP4 público")
         data=r.read(MAX+1)
     if len(data)>MAX or len(data)<12 or data[4:8]!=b"ftyp":
-        raise ValueError("Arquivo inválido ou acima do limite inicial de 30 MB")
+        raise ValueError("Arquivo inválido ou acima do limite de 20 MiB")
     if hashlib.sha256(data).hexdigest()!=expected: raise ValueError("Arquivo não corresponde ao vídeo aprovado")
 
 def rows(products,manifest,approvals,verify_media=verify):
@@ -61,6 +64,12 @@ def selftest():
     check=lambda u,h: None
     assert rows(p,{"x":item},{},check)[0]==[]
     assert rows(p,{"x":dict(item,media_url="https://example.com/teste.mp4")},{"x":[{}]},check)[0]==[]
+    storage_url="https://"+STORAGE_HOST+STORAGE_PREFIX+"publicados/teste.mp4"
+    assert allowed(storage_url)
+    assert not allowed(storage_url+"?token=abc")
+    assert not allowed("https://"+STORAGE_HOST+STORAGE_PREFIX+"testes/prisma-storage-fixture.mp4")
+    assert not allowed(storage_url.replace("prisma-videos","dixi-assets"))
+    assert rows(p,{"x":dict(item,media_url=storage_url)},{"x":[{}]},check)[0][0]["Media URL"]==storage_url
     data,errors=rows(p,{"x":item},{"x":[{}]},check)
     assert len(data)==1 and not errors and data[0]["Link"]==p["x"]["link_prisma"]
     def reject(u,h): raise ValueError("hash divergente")
