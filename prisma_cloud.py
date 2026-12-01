@@ -41,6 +41,22 @@ def catalog(html):
     if not result: raise RuntimeError("Nenhum produto encontrado; verifique o HTML publicado.")
     return result
 
+def load_scripts(products):
+    path=ROOT/"roteiros_ia.json"
+    raw=json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    valid={}; rejected={}
+    def normalize(t):
+        return " ".join(re.findall(r"\w+",t.casefold()))
+    for pid,script in raw.items():
+        p=products.get(pid)
+        if not p or script.get("nome")!=p["nome"] or normalize(script.get("fato_catalogo",""))!=normalize(p["descricao"]):
+            rejected[pid]="Produto ou descrição mudou: revisar roteiro"; continue
+        scenes=script.get("cenas",[])
+        if len(scenes)!=3 or [(x.get("inicio"),x.get("fim")) for x in scenes]!=[(0,4),(4,8),(8,12)] or any(not x.get("titulo") or not x.get("texto") for x in scenes):
+            rejected[pid]="Estrutura de cenas inválida";continue
+        valid[pid]=script
+    return valid,rejected
+
 def load_approvals():
     p=ROOT/"autorizacoes.json"
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
@@ -79,7 +95,9 @@ def frame(p,photo,scene,index,total,demo=False):
         t=y/1919; d.line((0,y,1080,y),fill=(int(20+31*t),int(15+9*t),int(37+43*t)))
     d.text((74,75),"PRISMA / LOJA",font=font(44,True),fill="white")
     if demo: d.text((74,140),"TESTE TÉCNICO — IMAGEM FICTÍCIA",font=font(27,True),fill="#f0be82")
-    block(d,["CONHEÇA O PRODUTO","DETALHES","CONFIRA NA PRISMA"][scene],74,225,930,32,1,color="#D2B6FF")
+    script=p.get("roteiro",{}).get("cenas",[])
+    chosen=script[scene] if len(script)==3 else {}
+    block(d,chosen.get("titulo",["CONHEÇA O PRODUTO","DETALHES","CONFIRA NA PRISMA"][scene]),74,225,930,32,1,color="#D2B6FF")
     block(d,p["nome"],74,285,930,68,3)
     d.rounded_rectangle((72,560,1008,1370),radius=38,fill="#FAFAFC")
     photo=ImageOps.contain(photo,(880,735) if scene==1 else (840,690),Image.Resampling.LANCZOS)
@@ -89,9 +107,9 @@ def frame(p,photo,scene,index,total,demo=False):
     if scene==2:
         d.rounded_rectangle((72,1480,1008,1600),radius=32,fill="#D0B6FF")
         d.text((540,1540),"VER NA LOJA PRISMA",font=font(43,True),fill="#201331",anchor="mm")
-        block(d,"Confira preço e disponibilidade no site.",74,1630,930,34,2,False)
+        block(d,chosen.get("texto","Confira preço e disponibilidade no site."),74,1630,930,34,2,False)
     else:
-        block(d,p["descricao"] or p["categoria"],74,1490,930,44,3,False)
+        block(d,chosen.get("texto",p["descricao"] or p["categoria"]),74,1490,930,44,3,False)
     d.text((74,1770),"prismapop.com.br",font=font(34,True),fill="white")
     d.text((74,1820),"Publicidade • link de afiliado",font=font(24),fill="#D2B6FF")
     return im
@@ -121,6 +139,9 @@ def main():
     parser.add_argument("--render-approved",action="store_true")
     args=parser.parse_args()
     products=catalog(fetch(SHOP).decode("utf-8-sig"))
+    scripts,rejected=load_scripts(products)
+    for pid,script in scripts.items():
+        products[pid]["roteiro"]=script
     approvals=load_approvals()
     eligible=[p for p in products.values() if photos(p,approvals)]
     OUT.mkdir(exist_ok=True)
@@ -129,7 +150,7 @@ def main():
         "categorias":dict(Counter(p["categoria"] for p in products.values())),
         "aptos_com_autorizacao":len(eligible),"aguardando_autorizacao":len(products)-len(eligible),
         "amostra":[{"id":p["id"],"nome":p["nome"],"link_prisma":p["link_prisma"]} for p in list(products.values())[:5]],
-        "videos_comerciais_gerados":[]}
+        "videos_comerciais_gerados":[],"roteiros_compativeis":len(scripts),"roteiros_revisar":rejected}
     print(json.dumps(report,ensure_ascii=False,indent=2))
     if args.render_approved:
         for p in eligible[:2]:
@@ -138,11 +159,13 @@ def main():
             report["videos_comerciais_gerados"].append({"id":p["id"],"link":p["link_prisma"],**stats})
     else:
         demo={"nome":"Teste do motor de vídeo","descricao":"Amostra sintética. Não representa produto comercial.","categoria":"Teste"}
+        demo["roteiro"]={"cenas":[{"titulo":"TESTE DE ROTEIRO","texto":"Primeira cena de demonstração."},{"titulo":"SEGUNDA CENA","texto":"Texto específico para cada cena."},{"titulo":"FIM DO TESTE","texto":"Amostra técnica sem anúncio."}]}
         imgs=[]
         for c in ("#6955a7","#4e768e"):
             im=Image.new("RGBA",(850,650),"#ededed");d=ImageDraw.Draw(im)
             d.rounded_rectangle((150,120,700,530),radius=70,fill=c);d.text((35,40),"TESTE",font=font(36),fill="#202020");imgs.append(im)
         report["validacao_tecnica"]=render(demo,imgs,OUT/"teste-sintetico.mp4",True)
     (OUT/"relatorio.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+    (OUT/"roteiros_validados.json").write_text(json.dumps(scripts,ensure_ascii=False,indent=2),encoding="utf-8")
     print("OK:",json.dumps(report,ensure_ascii=False))
 if __name__=="__main__": main()
