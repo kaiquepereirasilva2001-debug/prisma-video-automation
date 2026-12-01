@@ -134,16 +134,49 @@ def render(p,images,output,demo=False):
     assert abs(float(meta["format"]["duration"])-12)<0.1
     return {"width":v["width"],"height":v["height"],"duration":float(meta["format"]["duration"]),"bytes":output.stat().st_size}
 
+def render_with_audio(p,images,output,args,demo=False):
+    """Audio is opt-in. A failed narration never becomes a silent commercial export."""
+    if not args.narrar and not args.musica:
+        return {**render(p,images,output,demo),"narracao":False,"trilha":False}
+    from prisma_audio import synthesize,mix,has_audio
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp=Path(tmp)
+        base=tmp/"base.mp4"
+        stats=render(p,images,base,demo)
+        voice=None
+        if args.narrar:
+            narration=p.get("roteiro",{}).get("narracao","")
+            if not narration.strip():
+                raise ValueError("Roteiro com narração obrigatória para o modo narrado")
+            voice=tmp/"voz.wav"
+            synthesize(narration,voice,args.voice_dir)
+        mixed=tmp/"final.mp4"
+        mix(base,mixed,narration=voice,music=args.musica,voice_gain=args.volume_voz,music_gain=args.volume_musica)
+        assert has_audio(mixed)
+        output.parent.mkdir(parents=True,exist_ok=True)
+        import shutil
+        shutil.copyfile(mixed,output)
+        shutil.copyfile(base.with_suffix(".jpg"),output.with_suffix(".jpg"))
+        return {**stats,"bytes":output.stat().st_size,"narracao":bool(voice),"trilha":bool(args.musica)}
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--render-approved",action="store_true")
+    parser.add_argument("--narrar",action="store_true",help="Ativar voz Faber; sem esta opção, não há narração.")
+    parser.add_argument("--voice-dir",type=Path)
+    parser.add_argument("--musica",type=Path,help="Trilha local autorizada.")
+    parser.add_argument("--volume-voz",type=float,default=1.0)
+    parser.add_argument("--volume-musica",type=float,default=.18)
     args=parser.parse_args()
+    if args.narrar and not args.voice_dir: parser.error("--voice-dir obrigatório com --narrar")
+    if args.musica and not args.musica.is_file(): parser.error("Arquivo de música inexistente")
     products=catalog(fetch(SHOP).decode("utf-8-sig"))
     scripts,rejected=load_scripts(products)
     for pid,script in scripts.items():
         products[pid]["roteiro"]=script
     approvals=load_approvals()
     eligible=[p for p in products.values() if photos(p,approvals)]
+    renderable=[p for p in eligible if not args.narrar or p.get("roteiro",{}).get("narracao","").strip()]
     OUT.mkdir(exist_ok=True)
     report={"catalogo_total":len(products),"com_imagem_candidata":sum(bool(p["imagem_candidata"]) for p in products.values()),
         "links_afiliado_preservados":sum(bool(p["link_afiliado"]) for p in products.values()),
@@ -153,18 +186,18 @@ def main():
         "videos_comerciais_gerados":[],"roteiros_compativeis":len(scripts),"roteiros_revisar":rejected}
     print(json.dumps(report,ensure_ascii=False,indent=2))
     if args.render_approved:
-        for p in eligible[:2]:
+        for p in renderable[:2]:
             imgs=[load_photo(a) for a in photos(p,approvals)]
-            stats=render(p,imgs,OUT/f'{p["id"]}.mp4')
+            stats=render_with_audio(p,imgs,OUT/f'{p["id"]}.mp4',args)
             report["videos_comerciais_gerados"].append({"id":p["id"],"link":p["link_prisma"],**stats})
     else:
         demo={"nome":"Teste do motor de vídeo","descricao":"Amostra sintética. Não representa produto comercial.","categoria":"Teste"}
-        demo["roteiro"]={"cenas":[{"titulo":"TESTE DE ROTEIRO","texto":"Primeira cena de demonstração."},{"titulo":"SEGUNDA CENA","texto":"Texto específico para cada cena."},{"titulo":"FIM DO TESTE","texto":"Amostra técnica sem anúncio."}]}
+        demo["roteiro"]={"narracao":"Olá! Este é um teste de narração da Prisma. Estamos validando a integração entre roteiro, áudio e vídeo.","cenas":[{"titulo":"TESTE DE ROTEIRO","texto":"Primeira cena de demonstração."},{"titulo":"SEGUNDA CENA","texto":"Texto específico para cada cena."},{"titulo":"FIM DO TESTE","texto":"Amostra técnica sem anúncio."}]}
         imgs=[]
         for c in ("#6955a7","#4e768e"):
             im=Image.new("RGBA",(850,650),"#ededed");d=ImageDraw.Draw(im)
             d.rounded_rectangle((150,120,700,530),radius=70,fill=c);d.text((35,40),"TESTE",font=font(36),fill="#202020");imgs.append(im)
-        report["validacao_tecnica"]=render(demo,imgs,OUT/"teste-sintetico.mp4",True)
+        report["validacao_tecnica"]=render_with_audio(demo,imgs,OUT/"teste-sintetico.mp4",args,True)
     (OUT/"relatorio.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     (OUT/"roteiros_validados.json").write_text(json.dumps(scripts,ensure_ascii=False,indent=2),encoding="utf-8")
     print("OK:",json.dumps(report,ensure_ascii=False))
