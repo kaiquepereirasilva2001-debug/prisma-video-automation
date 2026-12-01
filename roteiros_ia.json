@@ -1,0 +1,54 @@
+{
+  "32f28681148f": {
+    "nome": "Mouse Logitech G203",
+    "fato_catalogo": "Mouse óptico gamer Logitech G203 LIGHTSYNC preto",
+    "cenas": [
+      {
+        "inicio": 0,
+        "fim": 4,
+        "titulo": "CONHEÇA O PRODUTO",
+        "texto": "Mouse gamer Logitech G203."
+      },
+      {
+        "inicio": 4,
+        "fim": 8,
+        "titulo": "DETALHES DO MODELO",
+        "texto": "Sensor óptico, LIGHTSYNC e acabamento preto."
+      },
+      {
+        "inicio": 8,
+        "fim": 12,
+        "titulo": "CONFIRA NA PRISMA",
+        "texto": "Veja preço e disponibilidade na loja."
+      }
+    ],
+    "narracao": "Conheça o Logitech G203, mouse óptico gamer LIGHTSYNC na cor preta. Confira os detalhes e o preço na Loja Prisma.",
+    "status": "rascunho_ia"
+  },
+  "ec01a6797549": {
+    "nome": "Teclado Redragon Fizz",
+    "fato_catalogo": "Teclado mecânico Redragon Fizz K617-RGB-B, switch Red, preto, ABNT2",
+    "cenas": [
+      {
+        "inicio": 0,
+        "fim": 4,
+        "titulo": "CONHEÇA O PRODUTO",
+        "texto": "Teclado mecânico Redragon Fizz."
+      },
+      {
+        "inicio": 4,
+        "fim": 8,
+        "titulo": "DETALHES DO MODELO",
+        "texto": "Switch Red, padrão ABNT2 e cor preta."
+      },
+      {
+        "inicio": 8,
+        "fim": 12,
+        "titulo": "CONFIRA NA PRISMA",
+        "texto": "Veja preço e disponibilidade na loja."
+      }
+    ],
+    "narracao": "Conheça o Redragon Fizz, teclado mecânico com switch Red, padrão ABNT2 e acabamento preto. Veja na Loja Prisma.",
+    "status": "rascunho_ia"
+  }
+}
