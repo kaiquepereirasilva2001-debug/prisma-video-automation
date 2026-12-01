@@ -11,20 +11,23 @@ permissions:
 jobs:
   audio:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Preparar FFmpeg e Piper
+      - name: Preparar FFmpeg
         run: |
           set -euo pipefail
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends ffmpeg
+            # Use official Ubuntu mirror instead of the slow regional EC2 mirror.
+            sudo find /etc/apt/sources.list.d -type f \( -name '*.sources' -o -name '*.list' \) -exec sed -i -E 's#https?://[a-z0-9-]+\.ec2\.archive\.ubuntu\.com/ubuntu#https://archive.ubuntu.com/ubuntu#g' {} +
+            sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 update -qq
+            sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 install -y --no-install-recommends ffmpeg
           fi
           python3 -m venv .venv
-          .venv/bin/pip -q install piper-tts 'beautifulsoup4>=4.12,<5' 'Pillow>=10,<13'
       - name: Validar modos sem narracao
         run: .venv/bin/python prisma_audio.py --self-test resultado/base
+      - name: Preparar Piper e dependencias do gerador
+        run: .venv/bin/pip --timeout 30 --retries 2 install piper-tts 'beautifulsoup4>=4.12,<5' 'Pillow>=10,<13'
       - name: Baixar voz neural brasileira
         run: |
           mkdir -p /tmp/prisma-voices
