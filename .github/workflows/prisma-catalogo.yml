@@ -1,0 +1,50 @@
+name: Prisma - catalogo e videos
+on:
+  workflow_dispatch:
+    inputs:
+      render_approved:
+        description: "Gerar ate 2 videos usando apenas fotos com autorizacao registrada"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/prisma-catalogo.yml'
+      - 'prisma_cloud.py'
+permissions:
+  contents: read
+concurrency:
+  group: prisma-catalogo-test
+  cancel-in-progress: false
+jobs:
+  catalogo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar dependencias gratuitas
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          python3 -m venv .venv
+          .venv/bin/pip -q install 'beautifulsoup4>=4.12,<5' 'Pillow>=10,<13'
+      - name: Sincronizar catalogo real e validar renderizacao
+        env:
+          RENDER_APPROVED: ${{ github.event_name == 'workflow_dispatch' && inputs.render_approved }}
+        run: |
+          set -euo pipefail
+          if [ "$RENDER_APPROVED" = "true" ]; then
+            .venv/bin/python prisma_cloud.py --render-approved
+          else
+            .venv/bin/python prisma_cloud.py
+          fi
+      - name: Salvar relatorio e video por um dia
+        uses: actions/upload-artifact@v4
+        with:
+          name: prisma-catalogo-videos
+          path: resultado/
+          retention-days: 1
+          if-no-files-found: error
