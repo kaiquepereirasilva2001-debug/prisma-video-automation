@@ -1,0 +1,39 @@
+{
+  "32f28681148f": {
+    "nome": "Mouse Logitech G203",
+    "modelo": "G203 LIGHTSYNC",
+    "cor": "preto",
+    "referencias": [
+      {
+        "pagina": "https://www.logitechg.com/pt-br/shop/p/g203-lightsync-rgb-gaming-mouse.910-005852",
+        "tipo": "fabricante"
+      },
+      {
+        "pagina": "https://www.logitechg.com/en-ae/products/gaming-mice/g203-lightsync-rgb-gaming-mouse.html",
+        "tipo": "fabricante",
+        "imagem": "https://resource.logitechg.com/c_fill%2Cq_auto%2Cf_auto%2Cdpr_1.0/d_transparent.gif/content/dam/gaming/en/products/refreshed-g203/2025-update/g203-mouse-3qtr-high-back-angle-black-gallery-7.png"
+      }
+    ],
+    "licenca": "nao_confirmada",
+    "status": "referencia_pendente_de_autorizacao"
+  },
+  "ec01a6797549": {
+    "nome": "Teclado Redragon Fizz",
+    "modelo": "K617-RGB-B",
+    "cor": "preto",
+    "layout": "ABNT2",
+    "switch": "Red",
+    "referencias": [
+      {
+        "pagina": "https://www.redragon.com.br/fizzrgb",
+        "tipo": "fabricante"
+      },
+      {
+        "pagina": "https://www.kabum.com.br/produto/367326/teclado-mecanico-gamer-redragon-fizz-rgb-switch-red-preto-k617-rgb-b-pt-red",
+        "tipo": "varejista"
+      }
+    ],
+    "licenca": "nao_confirmada",
+    "status": "conferir_layout_e_autorizacao"
+  }
+}
