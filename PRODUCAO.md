@@ -1,20 +1,16 @@
 # Produção de vídeos Prisma
 
-Este repositório público usa apenas o runner Linux padrão do GitHub Actions. Não use credenciais, informações privadas ou documentos de autorização confidenciais nos arquivos ou logs. O site publicado permanece somente leitura.
+GitHub Actions é usado exclusivamente para desenvolvimento e testes do software, não para renderização comercial contínua ou distribuição de mídia. Consulte https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features. Nenhuma credencial ou material privado deve ser colocado no repositório público.
 
-## Teste integrado
+## Testes
+O workflow consulta o catálogo, testa o exportador com dados simulados e gera um MP4 sintético. O artefato temporário não é uma URL de mídia para Pinterest.
 
-O workflow Prisma - catalogo e videos consulta a Loja Prisma, registra a quantidade de produtos e valida a renderização MP4 de 12 s (1080 × 1920, H.264). O teste padrão gera imagens sintéticas, não um anúncio.
+## Fluxo comercial (fora dos runners GitHub)
+1. Confirme direitos das fotografias para uso comercial. Registre IDs e fotos autorizadas em autorizacoes.json; não inclua documentos confidenciais.
+2. Em um ambiente de produção permitido, execute prisma_cloud.py --render-approved. Revise o resultado e calcule o SHA256 de cada MP4.
+3. Publique o arquivo aprovado na hospedagem da Prisma, na pasta proposta assets/videos/prisma/. A pasta e o método de envio ainda precisam ser configurados.
+4. Registre em videos_publicados.json o ID do catálogo, media_url (URL HTTPS direta na pasta proposta), sha256 (64 caracteres hexadecimais) e revisado (true). Nenhum link de exemplo deve ser confundido com arquivo existente.
+5. Execute publicar_links.py fora do GitHub Actions com as dependências do gerador instaladas. O exportador baixa e verifica o MP4 público, compara o SHA256 e gera resultado/pinterest.csv e links_status.json. Registros inválidos não entram no CSV.
+6. Importe o CSV pelo Pinterest Business somente após conferir a pasta e os dados. A importação não é automática.
 
-## Produção comercial (manual)
-
-1. Confirme os direitos de uso e redistribuição da fotografia para vídeo publicitário, inclusive em artefato público do GitHub e no Pinterest. Uma foto disponível na loja não comprova permissão de reutilização.
-2. Cadastre em autorizacoes.json os IDs do catálogo e URLs HTTPS das imagens autorizadas, até três por produto. Exemplo de formato fictício:
-   ```json
-   {"ID_DO_PRODUTO":[{"origem":"https://example.com/foto.jpg","autorizacao":"Referência pública da licença ou autorização efetivamente confirmada"}]}
-   ```
-   Não utilize o exemplo como autorização.
-3. Na aba Actions, selecione Prisma - catalogo e videos, Run workflow e marque render_approved. São processados no máximo dois produtos por execução.
-4. Revise os MP4, capas e relatório no artefato. A retenção é de um dia. Não há envio automático à Hostinger ou ao Pinterest.
-
-Não inventar ângulos, especificações, descontos ou direitos. O fluxo usa descrições do catálogo e não realiza chamadas de IA pagas. A geração recorrente e o registro persistente de publicações ainda não estão ativados.
+O exportador usa título, mídia, pasta Loja Prisma, miniatura em 00:01, descrição com aviso de afiliado, link individual do produto, data vazia e categoria. Os arquivos de manifestos estão inicialmente vazios. Não há armazenamento ou publicação automática, nem ambiente comercial provisionado.
