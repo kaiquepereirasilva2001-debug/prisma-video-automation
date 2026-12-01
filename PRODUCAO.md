@@ -8,8 +8,8 @@ O workflow consulta o catálogo, testa o exportador com dados simulados e gera u
 ## Fluxo comercial (fora dos runners GitHub)
 1. Confirme direitos das fotografias para uso comercial. Registre IDs e fotos autorizadas em autorizacoes.json; não inclua documentos confidenciais.
 2. Em um ambiente de produção permitido, execute prisma_cloud.py --render-approved. Revise o resultado e calcule o SHA256 de cada MP4.
-3. Publique o arquivo aprovado na hospedagem da Prisma, na pasta proposta assets/videos/prisma/. A pasta e o método de envio ainda precisam ser configurados.
-4. Registre em videos_publicados.json o ID do catálogo, media_url (URL HTTPS direta na pasta proposta), sha256 (64 caracteres hexadecimais) e revisado (true). Nenhum link de exemplo deve ser confundido com arquivo existente.
+3. Publique o MP4 aprovado no bucket prisma-videos do Supabase, em publicados/, com `python enviar_supabase.py arquivo.mp4 --slug ID --revisado`. Execute fora dos runners GitHub, em ambiente autorizado, com a credencial de Storage fornecida pelo ambiente `PRISMA_SUPABASE_STORAGE_KEY`. Não grave chaves no repositório. A automação de credenciais e a execução comercial ainda não estão configuradas.
+4. Registre em videos_publicados.json o ID do catálogo, media_url (URL HTTPS direta de publicados/ no bucket prisma-videos ou da pasta de mídia da Hostinger), sha256 (64 caracteres hexadecimais) e revisado (true). Nenhum link de exemplo deve ser confundido com arquivo existente.
 5. Execute publicar_links.py fora do GitHub Actions com as dependências do gerador instaladas. O exportador baixa e verifica o MP4 público, compara o SHA256 e gera resultado/pinterest.csv e links_status.json. Registros inválidos não entram no CSV.
 6. Importe o CSV pelo Pinterest Business somente após conferir a pasta e os dados. A importação não é automática.
 
