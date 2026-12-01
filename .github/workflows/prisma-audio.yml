@@ -22,7 +22,7 @@ jobs:
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
           python3 -m venv .venv
-          .venv/bin/pip -q install piper-tts
+          .venv/bin/pip -q install piper-tts 'beautifulsoup4>=4.12,<5' 'Pillow>=10,<13'
       - name: Validar modos sem narracao
         run: .venv/bin/python prisma_audio.py --self-test resultado/base
       - name: Baixar voz neural brasileira
@@ -31,6 +31,10 @@ jobs:
           .venv/bin/python -m piper.download_voices pt_BR-faber-medium --data-dir /tmp/prisma-voices
       - name: Validar narracao e mixagem em amostras sinteticas
         run: .venv/bin/python prisma_audio.py --self-test resultado/neural --voice-dir /tmp/prisma-voices
+      - name: Validar roteiro narrado no renderizador integrado
+        run: |
+          .venv/bin/python prisma_cloud.py --narrar --voice-dir /tmp/prisma-voices
+          .venv/bin/python -c 'import json; from pathlib import Path; r=json.loads(Path("resultado/relatorio.json").read_text()); assert r["validacao_tecnica"]["narracao"] is True; print("NARRACAO INTEGRADA OK")'
       - name: Guardar apenas amostras tecnicas
         if: always()
         uses: actions/upload-artifact@v4
